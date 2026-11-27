@@ -11,5 +11,5 @@ logging.basicConfig(
 def get_logger(name: str) -> logging.Logger:
    # Our own loggers run at DEBUG — only third-party libraries are suppressed
    logger = logging.getLogger(name)
-   logger.setLevel(logging.INFO)
+   logger.setLevel(logging.ERROR)
    return logger

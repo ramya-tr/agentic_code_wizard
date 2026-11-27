@@ -45,7 +45,7 @@ async def build_agent(checkpointer):
         full_prompt = SYSTEM_PROMPT + "\n\n" + skills_prompt
 
     tools = [
-        # search_codebase,
+        search_codebase,
         # read_file,
         # write_file,
         # append_file,

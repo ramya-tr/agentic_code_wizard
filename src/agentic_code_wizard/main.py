@@ -13,15 +13,13 @@ from agentic_code_wizard.llm.chat_llm import get_chat_llm
 from agentic_code_wizard.observability.logger import get_logger
 from agentic_code_wizard.agent.orchestrator import handle_query
 from agentic_code_wizard.indexers.factory import IndexerFactory
+from agentic_code_wizard.indexers.watcher import start_watcher, stop_watcher
 
 # Load .env before anything else
 load_dotenv()
 console = Console()
 logger = get_logger(__name__)
 indexer = IndexerFactory().indexer()
-
-APPROVE_INPUTS = {"approve", "a", "yes", "y"}
-REJECT_INPUTS = {"reject", "r", "no", "n"}
 
 
 def ask_approval(action: dict) -> str:
@@ -36,30 +34,20 @@ def ask_approval(action: dict) -> str:
 
     return Prompt.ask("Approve this action?", choices=["approve", "reject"], default="reject")
 
-    # cleaned = human_response.strip().lower()
-    #
-    # if cleaned in APPROVE_INPUTS:
-    #     return "approve"
-    # elif cleaned in REJECT_INPUTS:
-    #     return "reject"
-    # else:
-    #     return cleaned
-
 
 async def initialize(checkpointer):
-    """Bootstrap LLM, embedder, index, MCP tools, and session before the REPL starts."""
+    """Bootstrap LLM, embedder, index, watcher, MCP tools, and session before the REPL starts."""
     llm = get_chat_llm()
     embedder = get_embedder()
     session_id = get_current_session()
-    # console.print(f"[dim]LLM: {config['llm']['provider']} / {config['llm']['model']}[/dim]")
-    # console.print(f"[dim]Embedder: {config['embeddings']['provider']} / {config['embeddings']['model']}[/dim]")
 
     repo_path = str(Path.cwd())
     index = indexer.get_indexer(repo_path)
+    observer = start_watcher(repo_path)
     console.print(f"[green]✓ Ready — {index.count()} chunks indexed[/green]\n")
 
     agent = await build_agent(checkpointer)
-    return llm, embedder, index, agent, session_id
+    return llm, embedder, index, observer, agent, session_id
 
 
 async def _run_async():
@@ -67,9 +55,10 @@ async def _run_async():
     console.print("\n[bold blue]Agentic Code Wizard[/bold blue] — RAG-powered code assistant")
 
     async with AsyncSqliteSaver.from_conn_string(get_checkpointer_db_path()) as checkpointer:
-        llm, embedder, index, agent, session_id = await initialize(checkpointer)
+        llm, embedder, index, observer, agent, session_id = await initialize(checkpointer)
         console.print("Type [bold]'/exit'[/bold] to quit")
-        console.print("Type [bold]'/ask'[/bold] /ask What is orchestrator.py used for ?\n")
+        console.print("Type [bold]'/ask'[/bold] to ask a question")
+        console.print("Type [bold]/reindex[/bold] — manually re-index current directory")
 
         while True:
             user_input = Prompt.ask("[bold green]>[/bold green]")
@@ -89,6 +78,12 @@ async def _run_async():
                 response = await handle_query(agent, question, session_id, ask_approval)
 
                 console.print(response)
+
+            elif user_input == "/reindex":
+                console.print("[dim]Re-indexing current directory...[/dim]")
+                repo_path = str(Path.cwd())
+                index = indexer.get_indexer(repo_path)
+                console.print("[green]✓ Re-index complete.[/green]")
 
             elif user_input == "/show_semantic_index":
                 logger.info("Showing semantic index")

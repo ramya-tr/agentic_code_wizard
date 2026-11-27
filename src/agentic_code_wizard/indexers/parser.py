@@ -40,7 +40,7 @@ LANGUAGE_EXTENSION: dict[str, str] = {
 }
 
 # Text/config files have no meaningful AST — we chunk them by line count instead.
-TEXT_EXTENSIONS = {".md", ".txt", ".yaml", ".yml", ".json", ".toml"}
+TEXT_EXTENSIONS = {".md", ".txt", ".toml"}
 ALL_EXTENSIONS = set(LANGUAGE_EXTENSION.keys()) | TEXT_EXTENSIONS
 
 IGNORED_DIRECTORIES = {
