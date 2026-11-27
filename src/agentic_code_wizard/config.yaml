@@ -1,0 +1,32 @@
+vector_store:
+ provider: chroma
+ retrieval_mode: hybrid  # dense | sparse | hybrid
+
+chromadb:
+ persist_dir: .agentic_code_wizard/chromadb/
+ collection_name: codebase
+
+qdrant:
+ collection_name: codebase
+
+embeddings:
+ provider: openai
+ model: all-MiniLM-L6-v2
+
+memory:
+ db_path: .agentic_code_wizard/memory/memory.db
+ summarize_at_tokens: 4000
+ keep_last_messages: 20
+
+llm_provider: openai
+
+openai_llm:
+ provider: openai        # openai | anthropic
+ model: gpt-5.5
+
+google_gemini_llm:
+ provider: google        # openai | anthropic
+ model: gemini-3.8-flash
+
+skills:
+ skills_dir: .agentic_code_wizard/skills
