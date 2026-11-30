@@ -119,50 +119,6 @@ class Chroma(Indexer):
         self._delete_file_chunks(collection, filepath)
         logger.info(f"Watchdog removed {filepath} from index")
 
-    def get_indexer_old(self, repo_path: str):
-        """
-         Parse all Python files in repo_path, embed each chunk and store in ChromaDB.
-         Returns the ChromaDB collection for use by the retriever.
-         """
-        # logger.info(f"get_indexer in Chroma {self.collection}")
-
-        # Re-embedding the whole repo on every startup is slow; reuse the existing index.
-        # Like the Qdrant indexer, this does not detect code changes after the first index.
-        existing = self.collection.count()
-        if existing > 0:
-            return self.collection
-
-        # logger.info(f"Starting semantic indexing of {repo_path}")
-
-        chunks = []
-        for filepath in get_all_files_in_path(repo_path):
-            try:
-                chunks.extend(parse_file(filepath))
-            except (SyntaxError, ValueError) as e:
-                logger.error(f"Skipping {filepath}: {e}")
-
-        for start in range(0, len(chunks), EMBED_BATCH_SIZE):
-            batch = chunks[start:start + EMBED_BATCH_SIZE]
-            embeddings = self.embedder.embed_documents([chunk.content for chunk in batch])
-
-            self.collection.upsert(
-                # Unique ID for each chunk — source + name + line prevents duplicates on re-index
-                ids=[f"{chunk.source}::{chunk.name}::{chunk.start_line}" for chunk in batch],
-                embeddings=embeddings,
-                documents=[chunk.content for chunk in batch],
-                metadatas=[{
-                    "source": chunk.source,
-                    "name": chunk.name,
-                    "type": chunk.type,
-                    "start_line": chunk.start_line,
-                    "end_line": chunk.end_line,
-                } for chunk in batch]
-            )
-            # logger.info(f"Indexed {start + len(batch)}/{len(chunks)} chunks")
-
-        # print(f"Semantic indexing complete. Total chunks: {self.collection.count()}")
-        return self.collection
-
     def get_indexer(self, repo_path: str) -> chromadb.Collection:
         """
         Incrementally index all source files in repo_path into ChromaDB.

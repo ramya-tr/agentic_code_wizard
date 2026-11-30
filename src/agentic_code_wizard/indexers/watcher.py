@@ -42,7 +42,7 @@ def _get_observer() -> Observer:
     Linux  → inotify    (native, event-driven, instant)
     Windows → PollingObserver — ReadDirectoryChangesW has edge cases
               under heavy load and on network drives, so we poll every
-              2 seconds instead. Slightly delayed but reliable.
+              5 seconds instead. Slightly delayed but reliable.
     """
     if platform.system() == "Windows":
         return PollingObserver(timeout=5)
